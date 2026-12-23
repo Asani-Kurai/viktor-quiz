@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Віктор — Сховок вікторин</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --dark: #111317;
+      --dark-card: #1b1f26;
+      --text: #111317;
+      --on-dark: #f3f4f6;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --line-dark: #2d333d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .topbar {
+      min-height: 58px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand-wrap { display: flex; flex-direction: column; cursor: pointer; }
+    .brand { font-weight: 800; font-size: 1.05rem; }
+    .subtitle { font-size: 0.78rem; color: var(--muted); }
+    .nav { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .pill {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .pill.active { background: var(--dark); color: #fff; border-color: var(--dark); }
+    .status-dot { font-size: 0.78rem; padding: 4px 10px; border-radius: 999px; background: #eef2ff; color: #1e3a8a; }
+
+    .split-home { min-height: calc(100vh - 58px); display: grid; grid-template-columns: 1fr 1fr; }
+    @media (max-width: 820px) {
+      .split-home { grid-template-columns: 1fr; }
+      .pane-dark { order: -1; }
+    }
+    .pane-light { background: #f8f9fa; display: flex; align-items: center; justify-content: center; padding: 28px 16px; }
+    .pane-dark { background: var(--dark); color: var(--on-dark); display: flex; align-items: center; justify-content: center; padding: 28px 16px; }
+    .hero-card {
+      width: 100%; max-width: 400px; background: var(--surface); color: var(--text);
+      border: 1px solid var(--line); border-radius: 18px; padding: 28px 22px; text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+    }
+    .pane-dark .hero-card { background: var(--dark-card); border-color: var(--line-dark); color: var(--on-dark); }
+    .hero-card h2 { margin: 10px 0 6px; font-size: 1.55rem; }
+    .hero-card p { margin: 0 0 20px; color: var(--muted); font-size: 0.94rem; }
+    .pane-dark .hero-card p { color: #9ca3af; }
+
+    .btn { border: none; border-radius: 11px; padding: 11px 15px; font-weight: 650; font-size: 0.94rem; cursor: pointer; min-height: 44px; }
+    .btn-dark { background: var(--dark); color: #fff; width: 100%; }
+    .btn-light { background: #fff; color: var(--dark); }
+    .btn-outline { background: transparent; border: 1px solid var(--line); color: inherit; }
+    .btn-sm { padding: 7px 11px; font-size: 0.85rem; min-height: 36px; }
+
+    .pin-row { display: flex; gap: 8px; }
+    .pin-row input { flex: 1; padding: 11px 12px; border-radius: 11px; border: 1px solid var(--line-dark); background: #111317; color: #fff; font-size: 1rem; min-height: 44px; }
+
+    .wrap { max-width: 980px; margin: 20px auto; padding: 0 14px 64px; display: grid; gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+    label { display: flex; flex-direction: column; gap: 5px; font-size: 0.84rem; color: var(--muted); }
+    input, select, textarea { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); font-size: 0.95rem; background: #fff; color: var(--text); min-height: 42px; }
+    .checks { display: grid; gap: 8px; margin-top: 12px; }
+    .check { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 0.92rem; cursor: pointer; }
+    .check input { width: auto; min-height: auto; }
+
+    .q-box { border: 1px solid var(--line); border-radius: 13px; padding: 14px; margin-top: 12px; background: #fafafa; }
+    .opt-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+    .opt-row input[type="checkbox"], .opt-row input[type="radio"] { width: auto; min-height: auto; }
+    .draft-item, .game-row { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: #fafafa; }
+
+    .sticky-timer { position: sticky; top: 66px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; z-index: 10; margin-bottom: 14px; }
+    .bar { height: 8px; background: #e5e7eb; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .bar > div { height: 100%; background: var(--dark); width: 100%; transition: width 0.12s linear; }
+
+    .choice-btn { width: 100%; text-align: left; padding: 13px 14px; border-radius: 11px; border: 1px solid var(--line); background: #fff; color: var(--text); font-size: 0.96rem; cursor: pointer; min-height: 48px; }
+    .choice-btn.selected { border-color: var(--dark); background: #eef2ff; font-weight: 600; }
+    .stack { display: grid; gap: 9px; margin-top: 12px; }
+
+    .nps-grid { display: grid; grid-template-columns: repeat(11, minmax(34px, 1fr)); gap: 6px; margin-top: 10px; }
+    @media (max-width: 600px) { .nps-grid { grid-template-columns: repeat(6, 1fr); } }
+    .nps-btn { padding: 10px 4px; border: 1px solid var(--line); border-radius: 9px; background: #fff; cursor: pointer; font-weight: 600; min-height: 42px; }
+
+    .map-stage { position: relative; display: inline-block; max-width: 100%; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; cursor: crosshair; margin-top: 10px; }
+    .map-stage img { display: block; max-width: 100%; max-height: 360px; object-fit: contain; }
+    .map-zone-circle {
+      position: absolute; border-radius: 50%;
+      border: 2px dashed #dc2626; background: rgba(220, 38, 38, 0.18);
+      transform: translate(-50%, -50%); pointer-events: none;
+    }
+    .map-zone-box {
+      position: absolute; border: 2px dashed #2563eb; background: rgba(37, 99, 235, 0.18);
+      transform: translate(-50%, -50%); pointer-events: none;
+    }
+    .map-dot {
+      position: absolute; width: 14px; height: 14px; border-radius: 50%;
+      background: #dc2626; border: 2px solid #fff; transform: translate(-50%, -50%); pointer-events: none;
+    }
+
+    .rank-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 9px 12px; }
+    .lobby-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: #f9fafb; border-radius: 999px; padding: 5px 10px; font-size: 0.86rem; }
+    .lobby-chip button { border: none; background: transparent; color: #b91c1c; font-weight: 800; cursor: pointer; padding: 0 2px; }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px; border-bottom: 1px solid var(--line); text-align: left; }
+    th { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; }
+    tr.clickable-row { cursor: pointer; }
+    tr.selected-row { background: #eef2ff; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .review-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: #fafafa; }
+    .review-card.bad { border-color: #fecaca; background: #fef2f2; }
+    .review-card.ok { border-color: #bbf7d0; background: #f0fdf4; }
+    .pause-box { text-align: center; padding: 36px 18px; }
+    .pause-box h2 { margin: 0 0 8px; font-size: 1.55rem; }
+    .host-bar { margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--line); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .notice { padding: 10px 12px; border-radius: 10px; background: #f3f4f6; font-size: 0.9rem; margin-top: 10px; }
+    .notice.err { background: #fef2f2; color: #b91c1c; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .space { justify-content: space-between; }
+    .hidden { display: none !important; }
+    .pin-badge { font-size: 1.5rem; font-weight: 800; letter-spacing: 0.14em; background: #f3f4f6; padding: 8px 14px; border-radius: 10px; display: inline-block; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap" onclick="go('home')">
+      <div class="brand">Віктор</div>
+      <div class="subtitle">Сховок вікторин</div>
+    </div>
+    <nav class="nav">
+      <button class="pill active" id="nav-home" onclick="go('home')">Головна</button>
+      <button class="pill" id="nav-create" onclick="go('create')">Редактор</button>
+      <button class="pill" id="nav-join" onclick="go('join')">Приєднатись</button>
+      <button class="pill" id="nav-board" onclick="go('board')">Рейтинг</button>
+      <span class="status-dot" id="cloudStatus">Хмара: підключення...</span>
+    </nav>
+  </header>
+
+  <section id="view-home" class="split-home">
+    <div class="pane-light">
+      <div class="hero-card">
+        <div style="font-size:28px;">✎</div>
+        <h2>Створити</h2>
+        <p>Створюйте власні вікторини, опитування та карти-мітки у «Вікторі»</p>
+        <button class="btn btn-dark" onclick="startNewDraft()">+ Нова вікторина</button>
+        <div class="row" style="justify-content:center;margin-top:10px;">
+          <button class="btn btn-outline btn-sm" onclick="go('create')">Чернетки</button>
+        </div>
+      </div>
+    </div>
+    <div class="pane-dark">
+      <div class="hero-card">
+        <div style="font-size:28px;">→]</div>
+        <h2>Приєднатись</h2>
+        <p>Увійдіть за PIN-кодом гри з телефону або комп'ютера</p>
+        <div class="pin-row">
+          <input id="homePin" placeholder="PIN-код" maxlength="8" inputmode="numeric" />
+          <button class="btn btn-light" onclick="joinFromHome()">Увійти</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-create" class="wrap hidden">
+    <div class="card">
+      <div class="row space">
+        <div>
+          <h2 style="margin:0;">Чернетки вікторин</h2>
+          <div class="subtitle">Зберігайте власні ігри та відкривайте їх будь-коли</div>
+        </div>
+        <button class="btn btn-dark btn-sm" style="width:auto;" onclick="startNewDraft()">+ Нова порожня вікторина</button>
+      </div>
+      <div id="draftsList" class="stack" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 12px;">Редактор вікторини</h2>
+      <div class="grid-2">
+        <label>Назва гри <input id="gTitle" placeholder="Наприклад: Давид (1Сам 1-12)" /></label>
+        <label>Режим гри
+          <select id="gMode" onchange="toggleDeadline()">
+            <option value="live">Наживо (кімната очікування + ведучий)</option>
+            <option value="deadline">До дедлайну (у свій час)</option>
+          </select>
+        </label>
+      </div>
+      <div id="deadlineWrap" class="hidden" style="margin-top:12px;">
+        <label>Дедлайн завершення <input id="gDeadline" type="datetime-local" /></label>
+      </div>
+
+      <div class="checks">
+        <label class="check"><input id="cHostOnly" type="checkbox" checked /> Ведучий лише керує грою (не відповідає на запитання і не потрапляє в рейтинг)</label>
+        <label class="check"><input id="cShuffleQ" type="checkbox" /> Перемішувати запитання</label>
+        <label class="check"><input id="cShuffleO" type="checkbox" checked /> Перемішувати варіанти відповіді</label>
+        <label class="check"><input id="cHideAns" type="checkbox" checked /> Не показувати правильну відповідь одразу після кліку</label>
+        <label class="check"><input id="cHideBoard" type="checkbox" checked /> Відкривати загальний рейтинг та розбір лише після завершення або дедлайну</label>
+      </div>
+
+      <h3 style="margin:18px 0 6px;">Формула балів</h3>
+      <div class="grid-3">
+        <label>Вікно впевненості (%) <input id="cfgWin" type="number" min="0" max="90" value="15" /></label>
+        <label>Мінімальний поріг (%) <input id="cfgMin" type="number" min="0" max="100" value="40" /></label>
+        <label>Експонента спаду <input id="cfgExp" type="number" min="0.5" max="4" step="0.1" value="1.3" /></label>
+      </div>
+
+      <h3 style="margin:18px 0 6px;">Запитання</h3>
+      <div id="builder"></div>
+
+      <div class="row" style="margin-top:14px;">
+        <button class="btn btn-outline btn-sm" onclick="addQuestion()">+ Додати запитання</button>
+        <button class="btn btn-outline btn-sm" onclick="saveDraft()">Зберегти чернетку</button>
+        <button class="btn btn-dark btn-sm" style="width:auto;" onclick="publishGame()">Створити гру та отримати PIN</button>
+      </div>
+
+      <div id="shareBox" class="q-box hidden">
+        <div class="row space">
+          <div>
+            <div class="subtitle">PIN-код гри</div>
+            <div id="createdPin" class="pin-badge">------</div>
+          </div>
+          <div class="row">
+            <button class="btn btn-outline btn-sm" onclick="copyShare()">Скопіювати для чату</button>
+            <button class="btn btn-dark btn-sm" style="width:auto;" onclick="openHostLobby()">Кімната ведучого</button>
+          </div>
+        </div>
+        <textarea id="shareText" rows="3" readonly style="margin-top:10px;"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-join" class="wrap hidden">
+    <div class="card" style="max-width:560px;width:100%;margin:0 auto;">
+      <h2 style="margin:0 0 12px;">Приєднатись за PIN-кодом</h2>
+      <div class="grid-2">
+        <label>PIN-код <input id="joinPin" placeholder="Наприклад: 731863" inputmode="numeric" /></label>
+        <label>Нікнейм <input id="joinNick" placeholder="Ваш нікнейм" /></label>
+      </div>
+      <div style="margin-top:14px;">
+        <button class="btn btn-dark" onclick="joinGame()">Увійти в кімнату</button>
+      </div>
+      <div id="joinMsg" class="notice hidden"></div>
+    </div>
+
+    <div class="card">
+      <div class="row space">
+        <h3 style="margin:0;">Ігри</h3>
+        <div class="row">
+          <button class="pill active" id="tabActive" onclick="setGameTab('active')">Активні</button>
+          <button class="pill" id="tabArchive" onclick="setGameTab('archive')">Архів</button>
+        </div>
+      </div>
+      <div id="gamesList" class="stack" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
+  <section id="view-play" class="wrap hidden">
+    <div class="card" id="playCard"></div>
+  </section>
+
+  <section id="view-board" class="wrap hidden">
+    <div class="card">
+      <div class="row space">
+        <div>
+          <h2 id="boardTitle" style="margin:0;">Таблиця лідерів</h2>
+          <div class="subtitle">Сортування: бали ↓ · сумарний час ↑ · відсотки ↓ · клікніть по рядку для розбору</div>
+        </div>
+        <div class="row">
+          <button class="btn btn-outline btn-sm" id="archiveBtn" onclick="toggleArchiveCurrent()">Закрити в архів</button>
+          <button class="btn btn-outline btn-sm" onclick="copyBoard()">Скопіювати рядки</button>
+        </div>
+      </div>
+
+      <div id="lockNotice" class="notice hidden">
+        Рейтинг і розбір приховані до завершення гри або дедлайну, щоб учасники не підглядали.
+      </div>
+
+      <div style="overflow-x:auto;margin-top:12px;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Нікнейм</th>
+              <th class="num">Відсотки</th>
+              <th class="num">Бали</th>
+              <th class="num">Час</th>
+            </tr>
+          </thead>
+          <tbody id="boardBody"></tbody>
+        </table>
+      </div>
+      <textarea id="boardExport" rows="3" readonly style="margin-top:12px;"></textarea>
+    </div>
+
+    <div class="card">
+      <div class="row space">
+        <div>
+          <h2 style="margin:0;">Аналіз помилок та відповідей</h2>
+          <div class="subtitle" id="reviewPlayerLabel">Учасник не обраний</div>
+        </div>
+        <div class="row">
+          <select id="reviewPlayerSelect" onchange="selectedPlayerKey=this.value;renderBoard()" style="min-width:170px;"></select>
+          <button class="pill active" id="fltAll" onclick="setReviewFilter('all')">Усі</button>
+          <button class="pill" id="fltBad" onclick="setReviewFilter('errors')">Тільки помилки</button>
+        </div>
+      </div>
+      <div id="reviewList" class="stack" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
+  <script>
+    const DB_URL = 'https://vika-quiz-default-rtdb.europe-west1.firebasedatabase.app';
+    const LOCAL_KEY = 'viktor_quiz_local_v4';
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const esc = s => String(s ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+
+    const MOTIVATION = [
+      'Молодець, так тримати!',
+      'Молодець, йдемо далі)',
+      'Відповідь зафіксовано — тримаємо темп!',
+      'Чудово, готуємо наступне запитання!'
+    ];
+
+    function safeStorageGet(store, key) {
+      try { return store.getItem(key); } catch { return null; }
+    }
+    function safeStorageSet(store, key, val) {
+      try { store.setItem(key, val); } catch {}
+    }
+
+    function loadLocal() {
+      try { return JSON.parse(safeStorageGet(localStorage, LOCAL_KEY)) || { drafts: [], games: {} }; }
+      catch { return { drafts: [], games: {} }; }
+    }
+    function saveLocal() { safeStorageSet(localStorage, LOCAL_KEY, JSON.stringify(localDB)); }
+
+    let localDB = loadLocal();
+    let editorDraft = null;
+    let currentPin = null;
+    let isHost = false;
+    let playerNick = '';
+    let playerKey = '';
+    let gameTab = 'active';
+    let reviewFilter = 'all';
+    let selectedPlayerKey = '';
+    let pollTimer = null;
+    let qTimer = null;
+    let autoAdvanceTimer = null;
+    let autoAdvanceTick = -1;
+
+    let renderedStageKey = '';
+    let activeQuestionObj = null;
+    let activeQuestionKey = '';
+    let activeQuestionStartMs = 0;
+    let activeQuestionLimit = 20;
+    let answeredLiveTick = -1;
+    let multiSel = [];
+    let orderSel = [];
+    let pinSel = null;
+
+    function setStatus(txt) {
+      const el = document.getElementById('cloudStatus');
+      if (el) el.textContent = txt;
+    }
+
+    async function cloudGet(path) {
+      try {
+        const r = await fetch(`${DB_URL}/${path}.json`);
+        if (!r.ok) throw new Error('HTTP');
+        setStatus('Хмара: онлайн');
+        return await r.json();
+      } catch {
+        setStatus('Хмара: локальний режим');
+        return null;
+      }
+    }
+    async function cloudPut(path, data) {
+      try {
+        const r = await fetch(`${DB_URL}/${path}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+        if (r.ok) { setStatus('Хмара: онлайн'); return true; }
+      } catch {}
+      setStatus('Хмара: локальний режим');
+      return false;
+    }
+    async function cloudDelete(path) {
+      try { await fetch(`${DB_URL}/${path}.json`, { method: 'DELETE' }); } catch {}
+    }
+
+    async function getGame(pin) {
+      const remote = await cloudGet(`games/${pin}`);
+      if (remote) {
+        remote.players = remote.players || {};
+        remote.lobby = remote.lobby || {};
+        localDB.games[pin] = remote;
+        saveLocal();
+        return remote;
+      }
+      return localDB.games[pin] || null;
+    }
+    async function saveGameMeta(game) {
+      localDB.games[game.pin] = game;
+      saveLocal();
+      await cloudPut(`games/${game.pin}/title`, game.title);
+      await cloudPut(`games/${game.pin}/mode`, game.mode);
+      await cloudPut(`games/${game.pin}/hostOnly`, !!game.hostOnly);
+      await cloudPut(`games/${game.pin}/deadline`, game.deadline);
+      await cloudPut(`games/${game.pin}/archived`, game.archived);
+      await cloudPut(`games/${game.pin}/phase`, game.phase);
+      await cloudPut(`games/${game.pin}/liveQIndex`, game.liveQIndex);
+      await cloudPut(`games/${game.pin}/liveTick`, game.liveTick);
+      await cloudPut(`games/${game.pin}/lobby`, game.lobby || {});
+    }
+    async function saveFullGame(game) {
+      localDB.games[game.pin] = game;
+      saveLocal();
+      await cloudPut(`games/${game.pin}`, game);
+    }
+    async function savePlayerEntry(pin, pKey, entry) {
+      localDB.games[pin] = localDB.games[pin] || { players: {} };
+      localDB.games[pin].players = localDB.games[pin].players || {};
+      localDB.games[pin].players[pKey] = entry;
+      saveLocal();
+      await cloudPut(`games/${pin}/players/${pKey}`, entry);
+    }
+    async function deleteGameData(pin) {
+      delete localDB.games[pin];
+      saveLocal();
+      await cloudDelete(`games/${pin}`);
+    }
+    async function listAllGames() {
+      const remote = await cloudGet('games');
+      if (remote && typeof remote === 'object') {
+        localDB.games = { ...localDB.games, ...remote };
+        saveLocal();
+      }
+      return Object.values(localDB.games || {});
+    }
+
+    function isExpiredByDeadline(game) {
+      return game.mode === 'deadline' && game.deadline && new Date() >= new Date(game.deadline);
+    }
+    function isArchived(game) {
+      return !!game.archived || isExpiredByDeadline(game);
+    }
+
+    function clearAutoAdvance() {
+      if (autoAdvanceTimer) { clearTimeout(autoAdvanceTimer); autoAdvanceTimer = null; }
+      autoAdvanceTick = -1;
+    }
+
+    function go(view) {
+      stopPolling();
+      clearAutoAdvance();
+      renderedStageKey = '';
+      ['home','create','join','play','board'].forEach(v => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
+        const nav = document.getElementById('nav-' + v);
+        if (nav) nav.classList.toggle('active', v === view);
+      });
+      if (view === 'create') {
+        if (!editorDraft) startNewDraft(false);
+        renderDrafts();
+        renderBuilder();
+      }
+      if (view === 'join') renderGamesList();
+      if (view === 'board') renderBoard();
+    }
+
+    function stopPolling() {
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      if (qTimer) { clearInterval(qTimer); qTimer = null; }
+    }
+
+    function makeQuestion(type = 'choice') {
+      return {
+        id: 'q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        type, text: '', base: 1000, limit: 20, explanation: '',
+        options: [''], correctIndexes: [0], correctBool: true,
+        minVal: 0, maxVal: 100, stepVal: 1, targetVal: 50,
+        acceptedAnswers: '', orderItems: ['', ''],
+        mapDataUrl: '', pinX: null, pinY: null,
+        zoneShape: 'circle', zoneRadiusPct: 12, zoneW: 22, zoneH: 18,
+      };
+    }
+
+    function startNewDraft(switchView = true) {
+      editorDraft = {
+        id: 'd_' + Date.now(), title: '', mode: 'live', hostOnly: true, deadline: '',
+        shuffleQ: false, shuffleO: true, hideAns: true, hideBoard: true,
+        config: { confidenceWindowRatio: 0.15, minCorrectRatio: 0.4, curveExponent: 1.3 },
+        questions: [makeQuestion('choice')],
+      };
+      syncEditorFields();
+      if (switchView) go('create');
+    }
+
+    function syncEditorFields() {
+      document.getElementById('gTitle').value = editorDraft.title || '';
+      document.getElementById('gMode').value = editorDraft.mode || 'live';
+      document.getElementById('cHostOnly').checked = editorDraft.hostOnly !== false;
+      document.getElementById('gDeadline').value = editorDraft.deadline || '';
+      document.getElementById('cShuffleQ').checked = !!editorDraft.shuffleQ;
+      document.getElementById('cShuffleO').checked = !!editorDraft.shuffleO;
+      document.getElementById('cHideAns').checked = !!editorDraft.hideAns;
+      document.getElementById('cHideBoard').checked = !!editorDraft.hideBoard;
+      document.getElementById('cfgWin').value = Math.round((editorDraft.config.confidenceWindowRatio ?? 0.15) * 100);
+      document.getElementById('cfgMin').value = Math.round((editorDraft.config.minCorrectRatio ?? 0.4) * 100);
+      document.getElementById('cfgExp').value = editorDraft.config.curveExponent ?? 1.3;
+      toggleDeadline();
+    }
+
+    function readEditorFields() {
+      editorDraft.title = document.getElementById('gTitle').value.trim();
+      editorDraft.mode = document.getElementById('gMode').value;
+      editorDraft.hostOnly = document.getElementById('cHostOnly').checked;
+      editorDraft.deadline = document.getElementById('gDeadline').value;
+      editorDraft.shuffleQ = document.getElementById('cShuffleQ').checked;
+      editorDraft.shuffleO = document.getElementById('cShuffleO').checked;
+      editorDraft.hideAns = document.getElementById('cHideAns').checked;
+      editorDraft.hideBoard = document.getElementById('cHideBoard').checked;
+      editorDraft.config = {
+        confidenceWindowRatio: clamp((+document.getElementById('cfgWin').value || 15) / 100, 0, 0.9),
+        minCorrectRatio: clamp((+document.getElementById('cfgMin').value || 40) / 100, 0, 1),
+        curveExponent: clamp(+document.getElementById('cfgExp').value || 1.3, 0.5, 4),
+      };
+    }
+
+    function toggleDeadline() {
+      document.getElementById('deadlineWrap').classList.toggle('hidden', document.getElementById('gMode').value !== 'deadline');
+    }
+
+    function renderDrafts() {
+      const el = document.getElementById('draftsList');
+      if (!localDB.drafts.length) { el.innerHTML = '<div class="subtitle">Збережених чернеток ще немає.</div>'; return; }
+      el.innerHTML = localDB.drafts.map((d, i) => `
+        <div class="draft-item">
+          <div><strong>${esc(d.title || 'Без назви')}</strong><div class="subtitle">${d.questions.length} запитань</div></div>
+          <div class="row">
+            <button class="btn btn-outline btn-sm" onclick="openDraft(${i})">Відкрити</button>
+            <button class="btn btn-outline btn-sm" onclick="dupDraft(${i})">Дублювати</button>
+            <button class="btn btn-outline btn-sm" onclick="delDraft(${i})">Видалити</button>
+          </div>
+        </div>
+      `).join('');
+    }
+    function openDraft(i) { editorDraft = JSON.parse(JSON.stringify(localDB.drafts[i])); syncEditorFields(); renderBuilder(); }
+    function dupDraft(i) { const c = JSON.parse(JSON.stringify(localDB.drafts[i])); c.id = 'd_' + Date.now(); c.title += ' (копія)'; localDB.drafts.unshift(c); saveLocal(); renderDrafts(); }
+    function delDraft(i) { localDB.drafts.splice(i, 1); saveLocal(); renderDrafts(); }
+    function saveDraft() {
+      readEditorFields();
+      const copy = JSON.parse(JSON.stringify(editorDraft));
+      const idx = localDB.drafts.findIndex(d => d.id === copy.id);
+      if (idx >= 0) localDB.drafts[idx] = copy; else localDB.drafts.unshift(copy);
+      saveLocal(); renderDrafts(); alert('Чернетку збережено.');
+    }
+
+    const TYPE_LABELS = {
+      choice: 'Варіанти відповіді', multi: 'Кілька правильних (мультивибір)', bool: 'Так / Ні',
+      slider: 'Слайдер (число)', nps: 'Шкала NPS (0–10, без балів)', text: 'Вільна коротка відповідь',
+      order: 'Порядок / ранжування', map_pin: 'Карта-мітка (зображення)',
+    };
+
+    function renderBuilder() {
+      const el = document.getElementById('builder');
+      el.innerHTML = editorDraft.questions.map((q, qi) => `
+        <div class="q-box">
+          <div class="row space">
+            <strong>Запитання ${qi + 1}</strong>
+            <div class="row">
+              <button class="btn btn-outline btn-sm" onclick="moveQ(${qi},-1)" ${qi===0?'disabled':''}>↑</button>
+              <button class="btn btn-outline btn-sm" onclick="moveQ(${qi},1)" ${qi===editorDraft.questions.length-1?'disabled':''}>↓</button>
+              ${editorDraft.questions.length > 1 ? `<button class="btn btn-outline btn-sm" onclick="delQ(${qi})">Видалити</button>` : ''}
+            </div>
+          </div>
+          <div class="grid-3" style="margin-top:8px;">
+            <label style="grid-column:span 2;">Текст запитання <input value="${esc(q.text)}" oninput="editorDraft.questions[${qi}].text=this.value" /></label>
+            <label>Формат
+              <select onchange="changeType(${qi},this.value)">
+                ${Object.entries(TYPE_LABELS).map(([k,v]) => `<option value="${k}" ${q.type===k?'selected':''}>${v}</option>`).join('')}
+              </select>
+            </label>
+          </div>
+          <div class="grid-2" style="margin-top:8px;">
+            <label>Базова вага (балів) <input type="number" min="0" step="50" value="${q.base}" oninput="editorDraft.questions[${qi}].base=+this.value||0" /></label>
+            <label>Ліміт часу (сек) <input type="number" min="3" max="600" value="${q.limit}" oninput="editorDraft.questions[${qi}].limit=+this.value||20" /></label>
+          </div>
+          ${renderTypeEditor(q, qi)}
+          <label style="margin-top:8px;">Коротке пояснення для розбору (необов'язково)
+            <input value="${esc(q.explanation)}" oninput="editorDraft.questions[${qi}].explanation=this.value" />
+          </label>
+        </div>
+      `).join('');
+    }
+
+    function renderTypeEditor(q, qi) {
+      if (q.type === 'choice' || q.type === 'multi') {
+        const isMulti = q.type === 'multi';
+        return `<div style="margin-top:10px;">
+          <div class="subtitle">Позначте ${isMulti ? 'правильні варіанти' : 'правильний варіант'}:</div>
+          ${q.options.map((o, oi) => `
+            <div class="opt-row">
+              <input type="${isMulti ? 'checkbox' : 'radio'}" name="corr_${qi}" ${q.correctIndexes.includes(oi) ? 'checked' : ''} onchange="setCorrect(${qi},${oi},${isMulti})" />
+              <input value="${esc(o)}" placeholder="Варіант ${oi+1}" oninput="editorDraft.questions[${qi}].options[${oi}]=this.value" />
+              ${q.options.length > 1 ? `<button class="btn btn-outline btn-sm" onclick="delOpt(${qi},${oi})">✕</button>` : ''}
+            </div>
+          `).join('')}
+          <button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="addOpt(${qi})">+ Додати варіант</button>
+        </div>`;
+      }
+      if (q.type === 'bool') return `<label style="margin-top:10px;">Правильна відповідь<select onchange="editorDraft.questions[${qi}].correctBool=this.value==='true'"><option value="true" ${q.correctBool?'selected':''}>Так</option><option value="false" ${!q.correctBool?'selected':''}>Ні</option></select></label>`;
+      if (q.type === 'slider') return `<div class="grid-3" style="margin-top:10px;"><label>Мін. <input type="number" value="${q.minVal}" oninput="editorDraft.questions[${qi}].minVal=+this.value" /></label><label>Макс. <input type="number" value="${q.maxVal}" oninput="editorDraft.questions[${qi}].maxVal=+this.value" /></label><label>Правильне число <input type="number" value="${q.targetVal}" oninput="editorDraft.questions[${qi}].targetVal=+this.value" /></label></div>`;
+      if (q.type === 'nps') return `<div class="subtitle" style="margin-top:10px;">Шкала 0–10, без балів рейтингу.</div>`;
+      if (q.type === 'text') return `<label style="margin-top:10px;">Допустимі відповіді (через кому)<input value="${esc(q.acceptedAnswers)}" oninput="editorDraft.questions[${qi}].acceptedAnswers=this.value" /></label>`;
+      if (q.type === 'order') return `<div style="margin-top:10px;">${q.orderItems.map((it, oi) => `<div class="opt-row"><strong>${oi+1}.</strong><input value="${esc(it)}" oninput="editorDraft.questions[${qi}].orderItems[${oi}]=this.value" />${q.orderItems.length > 2 ? `<button class="btn btn-outline btn-sm" onclick="delOrder(${qi},${oi})">✕</button>` : ''}</div>`).join('')}<button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="addOrder(${qi})">+ Додати пункт</button></div>`;
+      if (q.type === 'map_pin') {
+        return `<div style="margin-top:10px;">
+          <label>Завантажити карту (PNG / JPG) <input type="file" accept="image/*" onchange="uploadMap(${qi},this)" /></label>
+          <div class="grid-3" style="margin-top:8px;">
+            <label>Форма зони
+              <select onchange="editorDraft.questions[${qi}].zoneShape=this.value;renderBuilder()">
+                <option value="circle" ${q.zoneShape==='circle'?'selected':''}>Коло (м'яка зона)</option>
+                <option value="box" ${q.zoneShape==='box'?'selected':''}>Прямокутник (м'яка зона)</option>
+              </select>
+            </label>
+            ${q.zoneShape === 'circle'
+              ? `<label>Радіус зони (%): <input type="number" min="3" max="45" value="${q.zoneRadiusPct}" oninput="editorDraft.questions[${qi}].zoneRadiusPct=+this.value||12;renderBuilder()" /></label>`
+              : `<label>Ширина (%): <input type="number" min="5" max="80" value="${q.zoneW}" oninput="editorDraft.questions[${qi}].zoneW=+this.value||22;renderBuilder()" /></label>
+                 <label>Висота (%): <input type="number" min="5" max="80" value="${q.zoneH}" oninput="editorDraft.questions[${qi}].zoneH=+this.value||18;renderBuilder()" /></label>`
+            }
+          </div>
+          ${q.mapDataUrl ? `
+            <div class="map-stage" onclick="pickAuthorPin(${qi},event)">
+              <img src="${q.mapDataUrl}" alt="Карта" />
+              ${q.pinX != null ? (q.zoneShape === 'box'
+                ? `<div class="map-zone-box" style="left:${q.pinX}%;top:${q.pinY}%;width:${q.zoneW}%;height:${q.zoneH}%;"></div>`
+                : `<div class="map-zone-circle" style="left:${q.pinX}%;top:${q.pinY}%;width:${q.zoneRadiusPct*2}%;height:${q.zoneRadiusPct*2}%;"></div>`) : ''}
+              ${q.pinX != null ? `<div class="map-dot" style="left:${q.pinX}%;top:${q.pinY}%;"></div>` : ''}
+            </div>
+          ` : ''}
+        </div>`;
+      }
+      return '';
+    }
+
+    function addQuestion() { editorDraft.questions.push(makeQuestion('choice')); renderBuilder(); }
+    function delQ(i) { editorDraft.questions.splice(i, 1); renderBuilder(); }
+    function moveQ(i, d) { const j = i+d; if(j<0||j>=editorDraft.questions.length)return; [editorDraft.questions[i],editorDraft.questions[j]]=[editorDraft.questions[j],editorDraft.questions[i]]; renderBuilder(); }
+    function changeType(i, t) { editorDraft.questions[i].type = t; renderBuilder(); }
+    function addOpt(qi) { editorDraft.questions[qi].options.push(''); renderBuilder(); }
+    function delOpt(qi, oi) { editorDraft.questions[qi].options.splice(oi, 1); editorDraft.questions[qi].correctIndexes = [0]; renderBuilder(); }
+    function setCorrect(qi, oi, isMulti) {
+      const q = editorDraft.questions[qi];
+      if (!isMulti) q.correctIndexes = [oi];
+      else { const idx = q.correctIndexes.indexOf(oi); if (idx>=0) q.correctIndexes.splice(idx,1); else q.correctIndexes.push(oi); }
+    }
+    function addOrder(qi) { editorDraft.questions[qi].orderItems.push(''); renderBuilder(); }
+    function delOrder(qi, oi) { editorDraft.questions[qi].orderItems.splice(oi, 1); renderBuilder(); }
+    function uploadMap(qi, input) {
+      const f = input.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { editorDraft.questions[qi].mapDataUrl = r.result; editorDraft.questions[qi].pinX = null; renderBuilder(); };
+      r.readAsDataURL(f);
+    }
+    function pickAuthorPin(qi, e) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      editorDraft.questions[qi].pinX = +(((e.clientX-rect.left)/rect.width)*100).toFixed(1);
+      editorDraft.questions[qi].pinY = +(((e.clientY-rect.top)/rect.height)*100).toFixed(1);
+      renderBuilder();
+    }
+
+    async function publishGame() {
+      readEditorFields();
+      const valid = editorDraft.questions.filter(q => q.text.trim());
+      if (!valid.length) return alert('Додайте хоча б одне запитання.');
+      const pin = String(Math.floor(100000 + Math.random() * 900000));
+      const game = {
+        pin, title: editorDraft.title || 'Вікторина #' + pin, mode: editorDraft.mode,
+        hostOnly: editorDraft.hostOnly !== false,
+        deadline: editorDraft.deadline || null, shuffleQ: editorDraft.shuffleQ,
+        shuffleO: editorDraft.shuffleO, hideAns: editorDraft.hideAns, hideBoard: editorDraft.hideBoard,
+        archived: false, phase: editorDraft.mode === 'live' ? 'lobby' : 'open',
+        liveQIndex: 0, liveTick: 0,
+        config: editorDraft.config, questions: JSON.parse(JSON.stringify(valid)),
+        lobby: {}, players: {},
+      };
+      currentPin = pin; isHost = true; answeredLiveTick = -1; clearAutoAdvance();
+      await saveFullGame(game);
+      document.getElementById('createdPin').textContent = pin;
+      document.getElementById('shareText').value = `«Віктор» — гра «${game.title}». PIN: ${pin}. Режим: ${game.mode === 'live' ? 'Наживо' : 'До дедлайну'}.`;
+      document.getElementById('shareBox').classList.remove('hidden');
+    }
+
+    function openHostLobby() {
+      if (!currentPin) return;
+      isHost = true; renderedStageKey = '';
+      go('play');
+      startLiveSync(currentPin);
+    }
+
+    function joinFromHome() {
+      document.getElementById('joinPin').value = document.getElementById('homePin').value.trim();
+      go('join');
+    }
+
+    function setGameTab(t) {
+      gameTab = t;
+      document.getElementById('tabActive').classList.toggle('active', t === 'active');
+      document.getElementById('tabArchive').classList.toggle('active', t === 'archive');
+      renderGamesList();
+    }
+
+    async function renderGamesList() {
+      const all = await listAllGames();
+      const filtered = all.filter(g => gameTab === 'archive' ? isArchived(g) : !isArchived(g));
+      const el = document.getElementById('gamesList');
+      if (!filtered.length) { el.innerHTML = `<div class="subtitle">${gameTab === 'archive' ? 'Архів порожній.' : 'Активних ігор немає.'}</div>`; return; }
+      el.innerHTML = filtered.map(g => `
+        <div class="game-row">
+          <div>
+            <strong>${esc(g.title)}</strong> <span class="subtitle">· PIN ${esc(g.pin)} · ${g.mode === 'live' ? 'Наживо' : 'До дедлайну'}</span>
+            ${g.deadline ? `<div class="subtitle">Дедлайн: ${esc(g.deadline.replace('T',' '))}</div>` : ''}
+          </div>
+          <div class="row">
+            <button class="btn btn-outline btn-sm" onclick="currentPin='${g.pin}';isHost=true;go('board')">Рейтинг</button>
+            ${isArchived(g)
+              ? `<button class="btn btn-outline btn-sm" onclick="reopenGame('${g.pin}')">Відкрити знову</button>`
+              : `<button class="btn btn-outline btn-sm" onclick="archiveGame('${g.pin}')">Закрити в архів</button>`}
+            <button class="btn btn-outline btn-sm" onclick="removeGame('${g.pin}')">Видалити</button>
+          </div>
+        </div>
+      `).join('');
+    }
+    async function archiveGame(pin) { const g = await getGame(pin); if (!g) return; g.archived = true; g.phase = 'finished'; await saveGameMeta(g); renderGamesList(); }
+    async function reopenGame(pin) { const g = await getGame(pin); if (!g) return; g.archived = false; g.deadline = null; g.phase = g.mode === 'live' ? 'lobby' : 'open'; await saveGameMeta(g); renderGamesList(); }
+    async function removeGame(pin) { await deleteGameData(pin); renderGamesList(); }
+
+    async function joinGame() {
+      const pin = document.getElementById('joinPin').value.trim();
+      const nick = document.getElementById('joinNick').value.trim();
+      const msg = document.getElementById('joinMsg');
+      const game = await getGame(pin);
+      if (!game) { msg.textContent = 'Гру з таким PIN-кодом не знайдено.'; msg.className = 'notice err'; return; }
+      if (isArchived(game)) { msg.textContent = 'Ця гра вже закрита або термін дедлайну минув.'; msg.className = 'notice err'; return; }
+      if (!nick) { msg.textContent = 'Введіть нікнейм.'; msg.className = 'notice err'; return; }
+
+      const nickNorm = nick.toLowerCase();
+      const players = Object.values(game.players || {});
+      const doneKey = `viktor_done_${pin}_${nickNorm}`;
+      if (game.mode === 'deadline' && (players.some(p => (p.nick || '').toLowerCase() === nickNorm) || safeStorageGet(localStorage, doneKey))) {
+        msg.textContent = 'Цей нікнейм уже завершив спробу в режимі «До дедлайну».'; msg.className = 'notice err'; return;
+      }
+
+      const sidKey = `viktor_sid_${pin}`;
+      let sid = safeStorageGet(sessionStorage, sidKey);
+      if (!sid) { sid = 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6); safeStorageSet(sessionStorage, sidKey, sid); }
+
+      currentPin = pin; playerNick = nick; playerKey = sid;
+      isHost = false; answeredLiveTick = -1; renderedStageKey = '';
+      game.lobby = game.lobby || {};
+      game.lobby[sid] = { nick, answeredTick: -1 };
+      await saveGameMeta(game);
+      go('play');
+      startLiveSync(pin);
+    }
+
+    async function removeLobbyPlayer(sid) {
+      const g = await getGame(currentPin);
+      if (!g) return;
+      if (g.lobby && g.lobby[sid]) delete g.lobby[sid];
+      if (g.players && g.players[sid]) delete g.players[sid];
+      await cloudDelete(`games/${currentPin}/lobby/${sid}`);
+      await cloudDelete(`games/${currentPin}/players/${sid}`);
+      localDB.games[currentPin] = g; saveLocal();
+      renderedStageKey = '';
+      renderPlayState(g);
+    }
+
+    function startLiveSync(pin) {
+      stopPolling();
+      const tick = async () => {
+        const game = await getGame(pin);
+        if (!game) return;
+        renderPlayState(game);
+      };
+      tick();
+      pollTimer = setInterval(tick, 2000);
+    }
+
+    function renderPlayState(game) {
+      const card = document.getElementById('playCard');
+      if (game.mode === 'live') {
+        const lobbyEntries = Object.entries(game.lobby || {});
+        if (game.phase === 'lobby') {
+          const stageKey = `${game.pin}:lobby:${lobbyEntries.map(([k,v])=>k+':'+v.nick).join('|')}:${isHost}`;
+          if (renderedStageKey !== stageKey) {
+            renderedStageKey = stageKey;
+            const chips = lobbyEntries.map(([sid, p]) => `
+              <span class="lobby-chip">${esc(p.nick)}${isHost ? `<button title="Видалити" onclick="removeLobbyPlayer('${sid}')">✕</button>` : ''}</span>
+            `).join('');
+            card.innerHTML = `
+              <h2 style="margin:0 0 6px;">Кімната очікування · PIN ${esc(game.pin)}</h2>
+              <div class="subtitle">Учасників у кімнаті: ${lobbyEntries.length}</div>
+              <div class="row" style="margin:12px 0;">${chips || '<span class="subtitle">Поки нікого немає</span>'}</div>
+              ${isHost
+                ? `<button class="btn btn-dark" onclick="hostStartLive()">Старт гри для всіх</button>`
+                : `<div class="notice">Очікуємо ведучого. Одночасний старт почнеться автоматично.</div>`}
+            `;
+          }
+          return;
+        }
+        if (game.phase === 'finished') {
+          stopPolling(); clearAutoAdvance();
+          const stageKey = `${game.pin}:finished`;
+          if (renderedStageKey !== stageKey) {
+            renderedStageKey = stageKey;
+            card.innerHTML = `<h2>Гру завершено!</h2><button class="btn btn-dark" onclick="go('board')">Відкрити рейтинг та розбір</button>`;
+          }
+          return;
+        }
+
+        const qIndex = game.liveQIndex || 0;
+        const tick = game.liveTick || 0;
+        const q = game.questions[qIndex];
+        if (!q) return;
+
+        const hostSpectating = isHost && game.hostOnly !== false;
+        const answeredCount = lobbyEntries.filter(([, p]) => (p.answeredTick ?? -1) >= tick).length;
+        const allAnswered = lobbyEntries.length > 0 && answeredCount >= lobbyEntries.length;
+        const isPaused = (!hostSpectating && answeredLiveTick === tick) || allAnswered;
+
+        if (isHost && allAnswered && autoAdvanceTick !== tick) {
+          clearAutoAdvance();
+          autoAdvanceTick = tick;
+          autoAdvanceTimer = setTimeout(() => {
+            if (autoAdvanceTick === tick) hostNextQuestion();
+          }, 2000);
+        }
+
+        const stageKey = `${game.pin}:q:${qIndex}:${tick}:${isPaused ? 'pause' : 'play'}:${answeredCount}/${lobbyEntries.length}:${hostSpectating}`;
+        if (renderedStageKey === stageKey) return;
+        renderedStageKey = stageKey;
+
+        if (isPaused) {
+          if (qTimer) { clearInterval(qTimer); qTimer = null; }
+          const phrase = MOTIVATION[qIndex % MOTIVATION.length];
+          card.innerHTML = `
+            <div class="pause-box">
+              <h2>${esc(phrase)}</h2>
+              <div class="subtitle">${allAnswered ? 'Усі відповіли! Переходимо далі за 2 секунди...' : 'Відповідь зафіксовано. Очікуємо інших учасників...'}</div>
+              ${isHost ? `<div class="row" style="justify-content:center;margin-top:18px;">
+                <button class="btn btn-dark" style="max-width:300px;" onclick="hostNextQuestion()">${qIndex + 1 < game.questions.length ? 'Наступне запитання зараз' : 'Завершити гру'}</button>
+              </div>` : ''}
+            </div>
+          `;
+          return;
+        }
+
+        mountQuestionCard(game, q, qIndex, true, hostSpectating, answeredCount, lobbyEntries.length);
+      } else {
+        if (!window._dlSession || window._dlSession.pin !== game.pin) {
+          window._dlSession = { pin: game.pin, idx: 0, records: [], qs: prepareQuestions(game) };
+        }
+        const s = window._dlSession;
+        const q = s.qs[s.idx];
+        if (!q) { finishPlayerRecords(game, s.records); return; }
+        const stageKey = `${game.pin}:dl:${s.idx}`;
+        if (renderedStageKey === stageKey) return;
+        renderedStageKey = stageKey;
+        mountQuestionCard(game, q, s.idx, false, false, 0, 0);
+      }
+    }
+
+    async function hostStartLive() {
+      clearAutoAdvance();
+      const g = await getGame(currentPin); if (!g) return;
+      g.phase = 'question'; g.liveQIndex = 0; g.liveTick = (g.liveTick || 0) + 1;
+      await saveGameMeta(g);
+      renderedStageKey = '';
+      renderPlayState(g);
+    }
+    async function hostNextQuestion() {
+      clearAutoAdvance();
+      const g = await getGame(currentPin); if (!g) return;
+      if (g.liveQIndex + 1 < g.questions.length) {
+        g.liveQIndex++; g.liveTick = (g.liveTick || 0) + 1;
+      } else {
+        g.phase = 'finished'; g.archived = true;
+      }
+      await saveGameMeta(g);
+      renderedStageKey = '';
+      renderPlayState(g);
+    }
+
+    function prepareQuestions(game) {
+      let qs = game.questions.map(q => {
+        const item = JSON.parse(JSON.stringify(q));
+        if (q.type === 'choice' || q.type === 'multi') {
+          const pairs = q.options.map((text, oi) => ({ text, correct: q.correctIndexes.includes(oi) }));
+          if (game.shuffleO) pairs.sort(() => Math.random() - 0.5);
+          item._pairs = pairs;
+        }
+        if (q.type === 'order') item._order = q.orderItems.map((text, oi) => ({ text, oi })).sort(() => Math.random() - 0.5);
+        return item;
+      });
+      if (game.shuffleQ) qs.sort(() => Math.random() - 0.5);
+      return qs;
+    }
+
+    function mountQuestionCard(game, q, qIndex, isLive, hostSpectating, answeredCount, totalPlayers) {
+      if (qTimer) { clearInterval(qTimer); qTimer = null; }
+      const qKey = `${game.pin}:${qIndex}:${game.liveTick || 0}:${isLive ? 'live' : 'dl'}`;
+      if (activeQuestionKey !== qKey) {
+        const item = JSON.parse(JSON.stringify(q));
+        if (!item._pairs && (q.type === 'choice' || q.type === 'multi')) {
+          item._pairs = q.options.map((text, oi) => ({ text, correct: q.correctIndexes.includes(oi) }));
+          if (game.shuffleO) item._pairs.sort(() => Math.random() - 0.5);
+        }
+        if (!item._order && q.type === 'order') item._order = q.orderItems.map((text, oi) => ({ text, oi })).sort(() => Math.random() - 0.5);
+        activeQuestionObj = item;
+        activeQuestionKey = qKey;
+        activeQuestionStartMs = Date.now();
+        activeQuestionLimit = item.limit || 20;
+        multiSel = [];
+        orderSel = item._order ? [...item._order] : [];
+        pinSel = null;
+      }
+
+      const item = activeQuestionObj;
+      let bodyHtml = '';
+      if (hostSpectating) {
+        bodyHtml = `<div class="notice">Режим ведучого: ви керуєте ходом гри, а учасники відповідають зі своїх пристроїв. Відповіли: <strong>${answeredCount}/${totalPlayers}</strong>.</div>`;
+      } else if (item.type === 'choice') {
+        bodyHtml = `<div class="stack">${item._pairs.map((p,i)=>`<button class="choice-btn" onclick="answerChoice(${i},${isLive})">${esc(p.text)}</button>`).join('')}</div>`;
+      } else if (item.type === 'multi') {
+        bodyHtml = `<div class="stack">${item._pairs.map((p,i)=>`<button class="choice-btn" id="m_${i}" onclick="toggleMulti(${i})">${esc(p.text)}</button>`).join('')}</div><button class="btn btn-dark" style="margin-top:12px;" onclick="answerMulti(${isLive})">Підтвердити</button>`;
+      } else if (item.type === 'bool') {
+        bodyHtml = `<div class="stack"><button class="choice-btn" onclick="answerBool(true,${isLive})">Так</button><button class="choice-btn" onclick="answerBool(false,${isLive})">Ні</button></div>`;
+      } else if (item.type === 'slider') {
+        const mid = Math.round((item.minVal + item.maxVal) / 2);
+        bodyHtml = `<label>Значення: <strong id="slVal">${mid}</strong><input id="slInput" type="range" min="${item.minVal}" max="${item.maxVal}" value="${mid}" oninput="document.getElementById('slVal').textContent=this.value" /></label><button class="btn btn-dark" style="margin-top:12px;" onclick="answerSlider(${isLive})">Відповісти</button>`;
+      } else if (item.type === 'nps') {
+        bodyHtml = `<div class="nps-grid">${Array.from({length:11},(_,n)=>`<button class="nps-btn" onclick="answerNps(${n},${isLive})">${n}</button>`).join('')}</div>`;
+      } else if (item.type === 'text') {
+        bodyHtml = `<input id="txtAns" placeholder="Введіть відповідь..." /><button class="btn btn-dark" style="margin-top:12px;" onclick="answerText(${isLive})">Відповісти</button>`;
+      } else if (item.type === 'order') {
+        bodyHtml = `<div id="ordBox" class="stack"></div><button class="btn btn-dark" style="margin-top:12px;" onclick="answerOrder(${isLive})">Підтвердити порядок</button>`;
+      } else if (item.type === 'map_pin') {
+        bodyHtml = item.mapDataUrl
+          ? `<div class="map-stage" onclick="pickPlayerPin(event)"><img src="${item.mapDataUrl}" alt="Карта" /><div id="pDot" class="map-dot" style="display:none;"></div></div><button class="btn btn-dark" style="margin-top:12px;" onclick="answerMap(${isLive})">Зафіксувати мітку</button>`
+          : `<div class="notice err">Карта не завантажена.</div>`;
+      }
+
+      document.getElementById('playCard').innerHTML = `
+        <div class="sticky-timer">
+          <div class="row space"><span class="subtitle">Запитання ${qIndex+1}/${game.questions.length} · ${item.base} б.</span><strong id="tText">${item.limit.toFixed(1)} с</strong></div>
+          <div class="bar"><div id="tBar"></div></div>
+        </div>
+        <h3 style="margin:0;">${esc(item.text)}</h3>
+        ${bodyHtml}
+        ${isHost && isLive ? `<div class="host-bar"><span class="subtitle">Відповіли: ${answeredCount}/${totalPlayers}</span><button class="btn btn-outline btn-sm" onclick="hostNextQuestion()">Наступне запитання</button></div>` : ''}
+      `;
+      if (!hostSpectating && item.type === 'order') renderOrderPlay();
+      if (!hostSpectating && item.type === 'map_pin' && pinSel) drawPlayerPin();
+
+      qTimer = setInterval(() => {
+        const elapsed = Math.max(0, (Date.now() - activeQuestionStartMs) / 1000);
+        const left = Math.max(0, activeQuestionLimit - elapsed);
+        const bar = document.getElementById('tBar'); const txt = document.getElementById('tText');
+        if (bar) bar.style.width = (left / activeQuestionLimit * 100) + '%';
+        if (txt) txt.textContent = left.toFixed(1) + ' с';
+        if (left <= 0 && !hostSpectating) commitAnswer(0, 'Час вичерпано', answerLabel(item), true, 'scored', isLive);
+      }, 150);
+    }
+
+    function answerLabel(q) {
+      if (q.type === 'choice') return q._pairs.find(p => p.correct)?.text || '—';
+      if (q.type === 'multi') return q._pairs.filter(p => p.correct).map(p => p.text).join(', ') || '—';
+      if (q.type === 'bool') return q.correctBool ? 'Так' : 'Ні';
+      if (q.type === 'slider') return String(q.targetVal);
+      if (q.type === 'text') return q.acceptedAnswers || '—';
+      if (q.type === 'order') return q.orderItems.join(' → ');
+      if (q.type === 'map_pin') return q.pinX != null ? `(${q.pinX}%, ${q.pinY}%)` : '—';
+      return 'Опитування';
+    }
+
+    function calcSpeedScore(ratio, base, elapsed, limit, cfg) {
+      if (ratio <= 0 || base <= 0) return 0;
+      const winSec = limit * cfg.confidenceWindowRatio;
+      let speed = 1;
+      if (elapsed > winSec) {
+        const p = clamp((elapsed - winSec) / Math.max(0.001, limit - winSec), 0, 1);
+        speed = Math.pow(1 - p, cfg.curveExponent);
+      }
+      return Math.round(base * ratio * (cfg.minCorrectRatio + (1 - cfg.minCorrectRatio) * speed));
+    }
+
+    async function commitAnswer(ratio, userAns, correctAns, isError, type, isLive) {
+      if (qTimer) { clearInterval(qTimer); qTimer = null; }
+      const game = await getGame(currentPin);
+      if (!game) return;
+      const q = activeQuestionObj;
+      const elapsed = clamp((Date.now() - activeQuestionStartMs) / 1000, 0, q.limit);
+      const points = type === 'nps' ? 0 : calcSpeedScore(ratio, q.base, elapsed, q.limit, game.config);
+      const rec = { type, question: q.text, userAns, correctAns, explanation: q.explanation || '', ratio, points, elapsed: +elapsed.toFixed(1), isError };
+
+      if (isLive) {
+        const tick = game.liveTick || 0;
+        answeredLiveTick = tick;
+        const pKey = playerKey || ('p_' + Date.now());
+        const prev = (game.players && game.players[pKey]) || { nick: playerNick || 'Учасник', records: [], pts: 0, time: 0, pct: 0 };
+        prev.records = [...(prev.records || []), rec];
+        const scored = prev.records.filter(r => r.type !== 'nps');
+        prev.pct = scored.length ? Math.round((scored.reduce((s,r)=>s+r.ratio,0)/scored.length)*100) : 0;
+        prev.pts = prev.records.reduce((s,r)=>s+r.points,0);
+        prev.time = +prev.records.reduce((s,r)=>s+r.elapsed,0).toFixed(1);
+        selectedPlayerKey = pKey;
+        await savePlayerEntry(currentPin, pKey, prev);
+        await cloudPut(`games/${currentPin}/lobby/${pKey}/answeredTick`, tick);
+        game.lobby = game.lobby || {};
+        game.lobby[pKey] = { ...(game.lobby[pKey] || { nick: playerNick }), answeredTick: tick };
+        renderedStageKey = '';
+        renderPlayState(game);
+      } else {
+        window._dlSession.records.push(rec);
+        window._dlSession.idx++;
+        renderedStageKey = '';
+        renderPlayState(game);
+      }
+    }
+
+    async function finishPlayerRecords(game, records) {
+      stopPolling();
+      const pKey = playerKey || ('player_' + Date.now());
+      const scored = records.filter(r => r.type !== 'nps');
+      const pct = scored.length ? Math.round((scored.reduce((s,r)=>s+r.ratio,0)/scored.length)*100) : 0;
+      const pts = records.reduce((s,r)=>s+r.points,0);
+      const time = +records.reduce((s,r)=>s+r.elapsed,0).toFixed(1);
+      const entry = { nick: playerNick || 'Учасник', pct, pts, time, records };
+      selectedPlayerKey = pKey;
+      await savePlayerEntry(currentPin, pKey, entry);
+      if (game.mode === 'deadline' && playerNick) {
+        safeStorageSet(localStorage, `viktor_done_${currentPin}_${playerNick.toLowerCase()}`, '1');
+      }
+      window._dlSession = null;
+      document.getElementById('playCard').innerHTML = `<h2>Раунд завершено</h2><p>${esc(playerNick)} — ${pct}% · ${pts} б. · ${time} с</p><button class="btn btn-dark" onclick="go('board')">Перейти до рейтингу</button>`;
+    }
+
+    function answerChoice(i, isLive) { const q = activeQuestionObj; const p = q._pairs[i]; commitAnswer(p.correct?1:0, p.text, answerLabel(q), !p.correct, 'scored', isLive); }
+    function toggleMulti(i) { const idx = multiSel.indexOf(i); if(idx>=0) multiSel.splice(idx,1); else multiSel.push(i); document.getElementById('m_'+i).classList.toggle('selected', multiSel.includes(i)); }
+    function answerMulti(isLive) {
+      const q = activeQuestionObj;
+      const corr = q._pairs.map((p,i)=>p.correct?i:-1).filter(i=>i>=0);
+      const ratio = corr.length ? clamp((multiSel.filter(i=>corr.includes(i)).length - multiSel.filter(i=>!corr.includes(i)).length)/corr.length, 0, 1) : 0;
+      commitAnswer(ratio, multiSel.map(i=>q._pairs[i].text).join(', ')||'—', answerLabel(q), ratio<1, 'scored', isLive);
+    }
+    function answerBool(v, isLive) { const q = activeQuestionObj; commitAnswer(v===q.correctBool?1:0, v?'Так':'Ні', answerLabel(q), v!==q.correctBool, 'scored', isLive); }
+    function answerSlider(isLive) {
+      const q = activeQuestionObj; const val = +document.getElementById('slInput').value;
+      const span = Math.max(1, (q.maxVal - q.minVal) * 0.15);
+      const ratio = clamp(1 - Math.abs(val - q.targetVal) / span, 0, 1);
+      commitAnswer(ratio, String(val), String(q.targetVal), ratio<0.7, 'scored', isLive);
+    }
+    function answerNps(n, isLive) { commitAnswer(0, `NPS ${n}/10`, 'Без правильної відповіді', false, 'nps', isLive); }
+    function answerText(isLive) {
+      const q = activeQuestionObj; const val = document.getElementById('txtAns').value.trim();
+      const ok = q.acceptedAnswers.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean).includes(val.toLowerCase());
+      commitAnswer(ok?1:0, val||'—', answerLabel(q), !ok, 'scored', isLive);
+    }
+    function renderOrderPlay() {
+      document.getElementById('ordBox').innerHTML = orderSel.map((it,i)=>`
+        <div class="rank-row"><span><strong>${i+1}.</strong> ${esc(it.text)}</span><div class="row">
+          <button class="btn btn-outline btn-sm" onclick="moveOrder(${i},-1)" ${i===0?'disabled':''}>↑</button>
+          <button class="btn btn-outline btn-sm" onclick="moveOrder(${i},1)" ${i===orderSel.length-1?'disabled':''}>↓</button>
+        </div></div>
+      `).join('');
+    }
+    function moveOrder(i,d){const j=i+d;if(j<0||j>=orderSel.length)return;[orderSel[i],orderSel[j]]=[orderSel[j],orderSel[i]];renderOrderPlay();}
+    function answerOrder(isLive) {
+      const q = activeQuestionObj;
+      const ratio = orderSel.length ? orderSel.filter((it,i)=>it.oi===i).length/orderSel.length : 0;
+      commitAnswer(ratio, orderSel.map(x=>x.text).join(' → '), answerLabel(q), ratio<1, 'scored', isLive);
+    }
+    function drawPlayerPin() {
+      const dot = document.getElementById('pDot');
+      if (!dot || !pinSel) return;
+      dot.style.display = 'block'; dot.style.left = pinSel.x + '%'; dot.style.top = pinSel.y + '%';
+    }
+    function pickPlayerPin(e) {
+      const r = e.currentTarget.getBoundingClientRect();
+      pinSel = { x: +(((e.clientX-r.left)/r.width)*100).toFixed(1), y: +(((e.clientY-r.top)/r.height)*100).toFixed(1) };
+      drawPlayerPin();
+    }
+    function answerMap(isLive) {
+      const q = activeQuestionObj;
+      if (!pinSel || q.pinX == null) return commitAnswer(0, 'Мітку не поставлено', answerLabel(q), true, 'scored', isLive);
+      let ratio = 0;
+      if (q.zoneShape === 'box') {
+        const hw = Math.max(1, (q.zoneW || 22) / 2);
+        const hh = Math.max(1, (q.zoneH || 18) / 2);
+        const edge = Math.max(Math.abs(pinSel.x - q.pinX) / hw, Math.abs(pinSel.y - q.pinY) / hh);
+        if (edge <= 1) ratio = 1;
+        else if (edge <= 1.45) ratio = clamp(1 - (edge - 1) / 0.45 * 0.65, 0.2, 0.85);
+      } else {
+        const dist = Math.hypot(pinSel.x - q.pinX, pinSel.y - q.pinY);
+        const rad = Math.max(1, q.zoneRadiusPct || 12);
+        if (dist <= rad) ratio = 1;
+        else if (dist <= rad * 1.5) ratio = clamp(1 - (dist - rad) / (rad * 0.5) * 0.6, 0.2, 0.8);
+      }
+      commitAnswer(ratio, `(${pinSel.x}%, ${pinSel.y}%)`, answerLabel(q), ratio<0.5, 'scored', isLive);
+    }
+
+    async function toggleArchiveCurrent() {
+      const g = await getGame(currentPin); if (!g) return;
+      g.archived = !g.archived; g.phase = g.archived ? 'finished' : (g.mode === 'live' ? 'lobby' : 'open');
+      await saveGameMeta(g); renderBoard();
+    }
+    function setReviewFilter(f) {
+      reviewFilter = f;
+      document.getElementById('fltAll').classList.toggle('active', f==='all');
+      document.getElementById('fltBad').classList.toggle('active', f==='errors');
+      renderBoard();
+    }
+
+    async function renderBoard() {
+      const all = await listAllGames();
+      const game = (currentPin && localDB.games[currentPin]) || all[all.length - 1] || null;
+      const body = document.getElementById('boardBody');
+      const exp = document.getElementById('boardExport');
+      const lock = document.getElementById('lockNotice');
+      const rev = document.getElementById('reviewList');
+      const sel = document.getElementById('reviewPlayerSelect');
+      const lbl = document.getElementById('reviewPlayerLabel');
+      if (!game) { body.innerHTML = '<tr><td colspan="5" class="subtitle">Немає ігор.</td></tr>'; exp.value=''; rev.innerHTML=''; return; }
+      currentPin = game.pin;
+      document.getElementById('boardTitle').textContent = `${game.title} · PIN ${game.pin}`;
+      document.getElementById('archiveBtn').textContent = isArchived(game) ? 'Відкрити знову' : 'Закрити в архів';
+
+      const visible = !game.hideBoard || isArchived(game) || game.phase === 'finished';
+      lock.classList.toggle('hidden', visible);
+
+      const entries = Object.entries(game.players || {}).map(([key, val]) => ({ key, ...val }))
+        .sort((a,b)=>(b.pts-a.pts)||(a.time-b.time)||(b.pct-a.pct));
+
+      body.innerHTML = entries.length
+        ? entries.map((p,i)=>`<tr class="clickable-row ${p.key===selectedPlayerKey?'selected-row':''}" onclick="selectedPlayerKey='${p.key}';renderBoard()"><td>${i+1}</td><td>${esc(p.nick)}</td><td class="num">${p.pct}%</td><td class="num">${p.pts} б.</td><td class="num">${p.time} с</td></tr>`).join('')
+        : '<tr><td colspan="5" class="subtitle">Поки немає учасників.</td></tr>';
+      exp.value = entries.map((p,i)=>`${i+1}. ${p.nick} — ${p.pct}% · ${p.pts} б. · ${p.time} с`).join('\n');
+
+      if (!visible) {
+        sel.innerHTML = '';
+        lbl.textContent = 'Відкриється після завершення або дедлайну';
+        rev.innerHTML = '<div class="subtitle">Розбір відкриється після завершення або дедлайну.</div>';
+        return;
+      }
+
+      if (!entries.length) {
+        sel.innerHTML = '';
+        lbl.textContent = 'Немає учасників';
+        rev.innerHTML = '<div class="subtitle">Немає записів для розбору.</div>';
+        return;
+      }
+
+      if (!selectedPlayerKey || !game.players[selectedPlayerKey]) selectedPlayerKey = entries[0].key;
+      sel.innerHTML = entries.map(e => `<option value="${e.key}" ${e.key===selectedPlayerKey?'selected':''}>${esc(e.nick)}</option>`).join('');
+      const chosen = game.players[selectedPlayerKey];
+      lbl.textContent = `Учасник: ${chosen.nick} · ${chosen.pct}% · ${chosen.pts} б.`;
+
+      const recs = chosen.records || [];
+      const items = reviewFilter === 'errors' ? recs.filter(r => r.isError) : recs;
+      rev.innerHTML = items.length ? items.map(r => `
+        <div class="review-card ${r.type==='nps'?'':(r.isError?'bad':'ok')}">
+          <strong>${esc(r.question)}</strong>
+          <div class="subtitle">Час: ${r.elapsed} с · Бали: ${r.points} б.</div>
+          <div>Ваша відповідь: <strong>${esc(r.userAns)}</strong></div>
+          ${r.type!=='nps'?`<div>Правильна відповідь: <strong>${esc(r.correctAns)}</strong></div>`:''}
+          ${r.explanation?`<div class="subtitle" style="margin-top:4px;">Пояснення: ${esc(r.explanation)}</div>`:''}
+        </div>
+      `).join('') : '<div class="subtitle">Помилок немає.</div>';
+    }
+
+    function copyShare() { navigator.clipboard?.writeText(document.getElementById('shareText').value); }
+    function copyBoard() { navigator.clipboard?.writeText(document.getElementById('boardExport').value); }
+    renderGamesList();
+  </script>
+</body>
+</html>
