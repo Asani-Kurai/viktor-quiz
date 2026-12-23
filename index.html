@@ -376,9 +376,12 @@
     let renderedStageKey = '';
     let activeQuestionObj = null;
     let activeQuestionKey = '';
+    let activeQuestionIndex = 0;
     let activeQuestionStartMs = 0;
     let activeQuestionLimit = 20;
     let answeredLiveTick = -1;
+    let committedKeys = new Set();
+    let isCommitting = false;
     let multiSel = [];
     let orderSel = [];
     let pinSel = null;
@@ -415,6 +418,45 @@
       try { await fetch(`${DB_URL}/${path}.json`, { method: 'DELETE' }); } catch {}
     }
 
+   function normalizeRecords(playerEntry) {
+  const map = new Map();
+  const pushRec = (rec, keyHint = '') => {
+    if (!rec || typeof rec !== 'object') return;
+    const normQ = String(rec.question || '').trim().toLowerCase();
+    const key = rec.recKey || (
+      rec.type === 'nps'
+        ? `nps_${rec.qIndex ?? normQ}_${rec.tick ?? ''}_${keyHint}`
+        : `q_${rec.qIndex ?? normQ}`
+    );
+    const existing = map.get(key);
+    if (!existing) {
+      map.set(key, { ...rec, recKey: rec.recKey || key });
+      return;
+    }
+    const curTick = Number(rec.tick ?? -1);
+    const prevTick = Number(existing.tick ?? -1);
+    if (curTick >= prevTick && (rec.points ?? 0) >= (existing.points ?? 0)) {
+      map.set(key, { ...existing, ...rec, recKey: rec.recKey || existing.recKey || key });
+    }
+  };
+
+  if (playerEntry && playerEntry.answers && typeof playerEntry.answers === 'object') {
+    for (const [k, rec] of Object.entries(playerEntry.answers)) pushRec(rec, k);
+  }
+  if (playerEntry && Array.isArray(playerEntry.records)) {
+    playerEntry.records.forEach((rec, i) => pushRec(rec, `arr_${i}`));
+  }
+  return Array.from(map.values()).sort((a, b) => (a.qIndex ?? 9999) - (b.qIndex ?? 9999));
+}
+
+    function recalcStats(records) {
+      const scored = records.filter(r => r.type !== 'nps');
+      const pct = scored.length ? Math.round((scored.reduce((s, r) => s + (r.ratio || 0), 0) / scored.length) * 100) : 0;
+      const pts = records.reduce((s, r) => s + (r.points || 0), 0);
+      const time = +records.reduce((s, r) => s + (r.elapsed || 0), 0).toFixed(1);
+      return { pct, pts, time };
+    }
+
     async function getGame(pin) {
       const remote = await cloudGet(`games/${pin}`);
       if (remote) {
@@ -443,13 +485,6 @@
       localDB.games[game.pin] = game;
       saveLocal();
       await cloudPut(`games/${game.pin}`, game);
-    }
-    async function savePlayerEntry(pin, pKey, entry) {
-      localDB.games[pin] = localDB.games[pin] || { players: {} };
-      localDB.games[pin].players = localDB.games[pin].players || {};
-      localDB.games[pin].players[pKey] = entry;
-      saveLocal();
-      await cloudPut(`games/${pin}/players/${pKey}`, entry);
     }
     async function deleteGameData(pin) {
       delete localDB.games[pin];
@@ -712,7 +747,7 @@
         config: editorDraft.config, questions: JSON.parse(JSON.stringify(valid)),
         lobby: {}, players: {},
       };
-      currentPin = pin; isHost = true; answeredLiveTick = -1; clearAutoAdvance();
+      currentPin = pin; isHost = true; answeredLiveTick = -1; committedKeys.clear(); clearAutoAdvance();
       await saveFullGame(game);
       document.getElementById('createdPin').textContent = pin;
       document.getElementById('shareText').value = `«Віктор» — гра «${game.title}». PIN: ${pin}. Режим: ${game.mode === 'live' ? 'Наживо' : 'До дедлайну'}.`;
@@ -784,10 +819,11 @@
       if (!sid) { sid = 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6); safeStorageSet(sessionStorage, sidKey, sid); }
 
       currentPin = pin; playerNick = nick; playerKey = sid;
-      isHost = false; answeredLiveTick = -1; renderedStageKey = '';
+      isHost = false; answeredLiveTick = -1; committedKeys.clear(); renderedStageKey = '';
       game.lobby = game.lobby || {};
       game.lobby[sid] = { nick, answeredTick: -1 };
       await saveGameMeta(game);
+      await cloudPut(`games/${pin}/players/${sid}/nick`, nick);
       go('play');
       startLiveSync(pin);
     }
@@ -815,89 +851,92 @@
       pollTimer = setInterval(tick, 2000);
     }
 
-    function renderPlayState(game) {
-      const card = document.getElementById('playCard');
-      if (game.mode === 'live') {
-        const lobbyEntries = Object.entries(game.lobby || {});
-        if (game.phase === 'lobby') {
-          const stageKey = `${game.pin}:lobby:${lobbyEntries.map(([k,v])=>k+':'+v.nick).join('|')}:${isHost}`;
-          if (renderedStageKey !== stageKey) {
-            renderedStageKey = stageKey;
-            const chips = lobbyEntries.map(([sid, p]) => `
-              <span class="lobby-chip">${esc(p.nick)}${isHost ? `<button title="Видалити" onclick="removeLobbyPlayer('${sid}')">✕</button>` : ''}</span>
-            `).join('');
-            card.innerHTML = `
-              <h2 style="margin:0 0 6px;">Кімната очікування · PIN ${esc(game.pin)}</h2>
-              <div class="subtitle">Учасників у кімнаті: ${lobbyEntries.length}</div>
-              <div class="row" style="margin:12px 0;">${chips || '<span class="subtitle">Поки нікого немає</span>'}</div>
-              ${isHost
-                ? `<button class="btn btn-dark" onclick="hostStartLive()">Старт гри для всіх</button>`
-                : `<div class="notice">Очікуємо ведучого. Одночасний старт почнеться автоматично.</div>`}
-            `;
-          }
-          return;
-        }
-        if (game.phase === 'finished') {
-          stopPolling(); clearAutoAdvance();
-          const stageKey = `${game.pin}:finished`;
-          if (renderedStageKey !== stageKey) {
-            renderedStageKey = stageKey;
-            card.innerHTML = `<h2>Гру завершено!</h2><button class="btn btn-dark" onclick="go('board')">Відкрити рейтинг та розбір</button>`;
-          }
-          return;
-        }
-
-        const qIndex = game.liveQIndex || 0;
-        const tick = game.liveTick || 0;
-        const q = game.questions[qIndex];
-        if (!q) return;
-
-        const hostSpectating = isHost && game.hostOnly !== false;
-        const answeredCount = lobbyEntries.filter(([, p]) => (p.answeredTick ?? -1) >= tick).length;
-        const allAnswered = lobbyEntries.length > 0 && answeredCount >= lobbyEntries.length;
-        const isPaused = (!hostSpectating && answeredLiveTick === tick) || allAnswered;
-
-        if (isHost && allAnswered && autoAdvanceTick !== tick) {
-          clearAutoAdvance();
-          autoAdvanceTick = tick;
-          autoAdvanceTimer = setTimeout(() => {
-            if (autoAdvanceTick === tick) hostNextQuestion();
-          }, 2000);
-        }
-
-        const stageKey = `${game.pin}:q:${qIndex}:${tick}:${isPaused ? 'pause' : 'play'}:${answeredCount}/${lobbyEntries.length}:${hostSpectating}`;
-        if (renderedStageKey === stageKey) return;
-        renderedStageKey = stageKey;
-
-        if (isPaused) {
-          if (qTimer) { clearInterval(qTimer); qTimer = null; }
-          const phrase = MOTIVATION[qIndex % MOTIVATION.length];
-          card.innerHTML = `
-            <div class="pause-box">
-              <h2>${esc(phrase)}</h2>
-              <div class="subtitle">${allAnswered ? 'Усі відповіли! Переходимо далі за 2 секунди...' : 'Відповідь зафіксовано. Очікуємо інших учасників...'}</div>
-              ${isHost ? `<div class="row" style="justify-content:center;margin-top:18px;">
-                <button class="btn btn-dark" style="max-width:300px;" onclick="hostNextQuestion()">${qIndex + 1 < game.questions.length ? 'Наступне запитання зараз' : 'Завершити гру'}</button>
-              </div>` : ''}
-            </div>
-          `;
-          return;
-        }
-
-        mountQuestionCard(game, q, qIndex, true, hostSpectating, answeredCount, lobbyEntries.length);
-      } else {
-        if (!window._dlSession || window._dlSession.pin !== game.pin) {
-          window._dlSession = { pin: game.pin, idx: 0, records: [], qs: prepareQuestions(game) };
-        }
-        const s = window._dlSession;
-        const q = s.qs[s.idx];
-        if (!q) { finishPlayerRecords(game, s.records); return; }
-        const stageKey = `${game.pin}:dl:${s.idx}`;
-        if (renderedStageKey === stageKey) return;
-        renderedStageKey = stageKey;
-        mountQuestionCard(game, q, s.idx, false, false, 0, 0);
-      }
+function renderPlayState(game) {
+  const card = document.getElementById('playCard');
+  if (game.mode === 'live') {
+    const lobbyEntries = Object.entries(game.lobby || {});
+    if (game.phase !== 'question') {
+      if (qTimer) { clearInterval(qTimer); qTimer = null; }
     }
+    if (game.phase === 'lobby') {
+      const stageKey = `${game.pin}:lobby:${lobbyEntries.map(([k,v])=>k+':'+v.nick).join('|')}:${isHost}`;
+      if (renderedStageKey !== stageKey) {
+        renderedStageKey = stageKey;
+        const chips = lobbyEntries.map(([sid, p]) => `
+          <span class="lobby-chip">${esc(p.nick)}${isHost ? `<button title="Видалити" onclick="removeLobbyPlayer('${sid}')">✕</button>` : ''}</span>
+        `).join('');
+        card.innerHTML = `
+          <h2 style="margin:0 0 6px;">Кімната очікування · PIN ${esc(game.pin)}</h2>
+          <div class="subtitle">Учасників у кімнаті: ${lobbyEntries.length}</div>
+          <div class="row" style="margin:12px 0;">${chips || '<span class="subtitle">Поки нікого немає</span>'}</div>
+          ${isHost
+            ? `<button class="btn btn-dark" onclick="hostStartLive()">Старт гри для всіх</button>`
+            : `<div class="notice">Очікуємо ведучого. Одночасний старт почнеться автоматично.</div>`}
+        `;
+      }
+      return;
+    }
+    if (game.phase === 'finished') {
+      stopPolling(); clearAutoAdvance();
+      const stageKey = `${game.pin}:finished`;
+      if (renderedStageKey !== stageKey) {
+        renderedStageKey = stageKey;
+        card.innerHTML = `<h2>Гру завершено!</h2><button class="btn btn-dark" onclick="go('board')">Відкрити рейтинг та розбір</button>`;
+      }
+      return;
+    }
+
+    const qIndex = game.liveQIndex || 0;
+    const tick = game.liveTick || 0;
+    const q = game.questions[qIndex];
+    if (!q) return;
+
+    const hostSpectating = isHost && game.hostOnly !== false;
+    const answeredCount = lobbyEntries.filter(([, p]) => (p.answeredTick ?? -1) >= tick).length;
+    const allAnswered = lobbyEntries.length > 0 && answeredCount >= lobbyEntries.length;
+    const isPaused = isCommitting || (!hostSpectating && answeredLiveTick === tick) || allAnswered;
+
+    if (isHost && allAnswered && autoAdvanceTick !== tick) {
+      clearAutoAdvance();
+      autoAdvanceTick = tick;
+      autoAdvanceTimer = setTimeout(() => {
+        if (autoAdvanceTick === tick) hostNextQuestion();
+      }, 2000);
+    }
+
+    const stageKey = `${game.pin}:q:${qIndex}:${tick}:${isPaused ? 'pause' : 'play'}:${answeredCount}/${lobbyEntries.length}:${hostSpectating}`;
+    if (renderedStageKey === stageKey) return;
+    renderedStageKey = stageKey;
+
+    if (isPaused) {
+      if (qTimer) { clearInterval(qTimer); qTimer = null; }
+      const phrase = MOTIVATION[qIndex % MOTIVATION.length];
+      card.innerHTML = `
+        <div class="pause-box">
+          <h2>${esc(phrase)}</h2>
+          <div class="subtitle">${allAnswered ? 'Усі відповіли! Переходимо далі за 2 секунди...' : 'Відповідь зафіксовано. Очікуємо інших учасників...'}</div>
+          ${isHost ? `<div class="row" style="justify-content:center;margin-top:18px;">
+            <button class="btn btn-dark" style="max-width:300px;" onclick="hostNextQuestion()">${qIndex + 1 < game.questions.length ? 'Наступне запитання зараз' : 'Завершити гру'}</button>
+          </div>` : ''}
+        </div>
+      `;
+      return;
+    }
+
+    mountQuestionCard(game, q, qIndex, true, hostSpectating, answeredCount, lobbyEntries.length);
+  } else {
+    if (!window._dlSession || window._dlSession.pin !== game.pin) {
+      window._dlSession = { pin: game.pin, idx: 0, records: [], qs: prepareQuestions(game) };
+    }
+    const s = window._dlSession;
+    const q = s.qs[s.idx];
+    if (!q) { finishPlayerRecords(game, s.records); return; }
+    const stageKey = `${game.pin}:dl:${s.idx}`;
+    if (renderedStageKey === stageKey) return;
+    renderedStageKey = stageKey;
+    mountQuestionCard(game, q, s.idx, false, false, 0, 0);
+  }
+}
 
     async function hostStartLive() {
       clearAutoAdvance();
@@ -937,7 +976,8 @@
 
     function mountQuestionCard(game, q, qIndex, isLive, hostSpectating, answeredCount, totalPlayers) {
       if (qTimer) { clearInterval(qTimer); qTimer = null; }
-      const qKey = `${game.pin}:${qIndex}:${game.liveTick || 0}:${isLive ? 'live' : 'dl'}`;
+      const tick = game.liveTick || 0;
+      const qKey = `${game.pin}:${qIndex}:${tick}:${isLive ? 'live' : 'dl'}`;
       if (activeQuestionKey !== qKey) {
         const item = JSON.parse(JSON.stringify(q));
         if (!item._pairs && (q.type === 'choice' || q.type === 'multi')) {
@@ -947,8 +987,10 @@
         if (!item._order && q.type === 'order') item._order = q.orderItems.map((text, oi) => ({ text, oi })).sort(() => Math.random() - 0.5);
         activeQuestionObj = item;
         activeQuestionKey = qKey;
+        activeQuestionIndex = qIndex;
         activeQuestionStartMs = Date.now();
         activeQuestionLimit = item.limit || 20;
+        isCommitting = false;
         multiSel = [];
         orderSel = item._order ? [...item._order] : [];
         pinSel = null;
@@ -992,6 +1034,7 @@
       if (!hostSpectating && item.type === 'map_pin' && pinSel) drawPlayerPin();
 
       qTimer = setInterval(() => {
+        if (isCommitting) return;
         const elapsed = Math.max(0, (Date.now() - activeQuestionStartMs) / 1000);
         const left = Math.max(0, activeQuestionLimit - elapsed);
         const bar = document.getElementById('tBar'); const txt = document.getElementById('tText');
@@ -1024,54 +1067,95 @@
     }
 
     async function commitAnswer(ratio, userAns, correctAns, isError, type, isLive) {
-      if (qTimer) { clearInterval(qTimer); qTimer = null; }
-      const game = await getGame(currentPin);
-      if (!game) return;
-      const q = activeQuestionObj;
-      const elapsed = clamp((Date.now() - activeQuestionStartMs) / 1000, 0, q.limit);
-      const points = type === 'nps' ? 0 : calcSpeedScore(ratio, q.base, elapsed, q.limit, game.config);
-      const rec = { type, question: q.text, userAns, correctAns, explanation: q.explanation || '', ratio, points, elapsed: +elapsed.toFixed(1), isError };
+  if (isCommitting) return;
+  const game = localDB.games[currentPin] || await getGame(currentPin);
+  if (!game || !activeQuestionObj) return;
+  const tick = game.liveTick || 0;
+  const recKey = isLive ? `q_${activeQuestionIndex}_tick_${tick}` : `q_${activeQuestionIndex}_dl`;
+  if (committedKeys.has(recKey)) return;
 
-      if (isLive) {
-        const tick = game.liveTick || 0;
-        answeredLiveTick = tick;
-        const pKey = playerKey || ('p_' + Date.now());
-        const prev = (game.players && game.players[pKey]) || { nick: playerNick || 'Учасник', records: [], pts: 0, time: 0, pct: 0 };
-        prev.records = [...(prev.records || []), rec];
-        const scored = prev.records.filter(r => r.type !== 'nps');
-        prev.pct = scored.length ? Math.round((scored.reduce((s,r)=>s+r.ratio,0)/scored.length)*100) : 0;
-        prev.pts = prev.records.reduce((s,r)=>s+r.points,0);
-        prev.time = +prev.records.reduce((s,r)=>s+r.elapsed,0).toFixed(1);
-        selectedPlayerKey = pKey;
-        await savePlayerEntry(currentPin, pKey, prev);
-        await cloudPut(`games/${currentPin}/lobby/${pKey}/answeredTick`, tick);
-        game.lobby = game.lobby || {};
-        game.lobby[pKey] = { ...(game.lobby[pKey] || { nick: playerNick }), answeredTick: tick };
-        renderedStageKey = '';
-        renderPlayState(game);
-      } else {
-        window._dlSession.records.push(rec);
-        window._dlSession.idx++;
-        renderedStageKey = '';
-        renderPlayState(game);
-      }
+  isCommitting = true;
+  committedKeys.add(recKey);
+  if (qTimer) { clearInterval(qTimer); qTimer = null; }
+
+  try {
+    const q = activeQuestionObj;
+    const elapsed = clamp((Date.now() - activeQuestionStartMs) / 1000, 0, q.limit);
+    const points = type === 'nps' ? 0 : calcSpeedScore(ratio, q.base, elapsed, q.limit, game.config);
+    const rec = {
+      recKey, qIndex: activeQuestionIndex, tick, type,
+      question: q.text, userAns, correctAns, explanation: q.explanation || '',
+      ratio, points, elapsed: +elapsed.toFixed(1), isError,
+    };
+
+    if (isLive) {
+      answeredLiveTick = tick;
+      const pKey = playerKey || ('p_' + Date.now());
+      selectedPlayerKey = pKey;
+
+      game.players = game.players || {};
+      const prev = game.players[pKey] || { nick: playerNick || 'Учасник', answers: {}, records: [], pts: 0, time: 0, pct: 0 };
+      prev.nick = playerNick || prev.nick || 'Учасник';
+      prev.answers = prev.answers || {};
+      prev.answers[recKey] = rec;
+      const merged = normalizeRecords(prev);
+      const stats = recalcStats(merged);
+      prev.records = merged;
+      prev.pct = stats.pct;
+      prev.pts = stats.pts;
+      prev.time = stats.time;
+      game.players[pKey] = prev;
+
+      game.lobby = game.lobby || {};
+      game.lobby[pKey] = { ...(game.lobby[pKey] || { nick: playerNick }), answeredTick: tick };
+
+      localDB.games[currentPin] = game;
+      saveLocal();
+
+      await Promise.allSettled([
+        cloudPut(`games/${currentPin}/players/${pKey}/nick`, prev.nick),
+        cloudPut(`games/${currentPin}/players/${pKey}/answers/${recKey}`, rec),
+        cloudPut(`games/${currentPin}/players/${pKey}/pct`, prev.pct),
+        cloudPut(`games/${currentPin}/players/${pKey}/pts`, prev.pts),
+        cloudPut(`games/${currentPin}/players/${pKey}/time`, prev.time),
+        cloudPut(`games/${currentPin}/lobby/${pKey}/answeredTick`, tick),
+      ]);
+
+      renderedStageKey = '';
+      renderPlayState(game);
+    } else {
+      window._dlSession.records.push(rec);
+      window._dlSession.idx++;
+      renderedStageKey = '';
+      renderPlayState(game);
     }
+  } finally {
+    isCommitting = false;
+  }
+}
 
     async function finishPlayerRecords(game, records) {
       stopPolling();
       const pKey = playerKey || ('player_' + Date.now());
-      const scored = records.filter(r => r.type !== 'nps');
-      const pct = scored.length ? Math.round((scored.reduce((s,r)=>s+r.ratio,0)/scored.length)*100) : 0;
-      const pts = records.reduce((s,r)=>s+r.points,0);
-      const time = +records.reduce((s,r)=>s+r.elapsed,0).toFixed(1);
-      const entry = { nick: playerNick || 'Учасник', pct, pts, time, records };
+      const answers = {};
+      records.forEach((r, i) => {
+        const k = r.recKey || `q_${i}_dl`;
+        answers[k] = { ...r, recKey: k, qIndex: r.qIndex ?? i };
+      });
+      const merged = normalizeRecords({ answers, records });
+      const stats = recalcStats(merged);
+      const entry = { nick: playerNick || 'Учасник', pct: stats.pct, pts: stats.pts, time: stats.time, answers, records: merged };
       selectedPlayerKey = pKey;
-      await savePlayerEntry(currentPin, pKey, entry);
+      game.players = game.players || {};
+      game.players[pKey] = entry;
+      localDB.games[currentPin] = game;
+      saveLocal();
+      await cloudPut(`games/${currentPin}/players/${pKey}`, entry);
       if (game.mode === 'deadline' && playerNick) {
         safeStorageSet(localStorage, `viktor_done_${currentPin}_${playerNick.toLowerCase()}`, '1');
       }
       window._dlSession = null;
-      document.getElementById('playCard').innerHTML = `<h2>Раунд завершено</h2><p>${esc(playerNick)} — ${pct}% · ${pts} б. · ${time} с</p><button class="btn btn-dark" onclick="go('board')">Перейти до рейтингу</button>`;
+      document.getElementById('playCard').innerHTML = `<h2>Раунд завершено</h2><p>${esc(playerNick)} — ${stats.pct}% · ${stats.pts} б. · ${stats.time} с</p><button class="btn btn-dark" onclick="go('board')">Перейти до рейтингу</button>`;
     }
 
     function answerChoice(i, isLive) { const q = activeQuestionObj; const p = q._pairs[i]; commitAnswer(p.correct?1:0, p.text, answerLabel(q), !p.correct, 'scored', isLive); }
@@ -1167,8 +1251,11 @@
       const visible = !game.hideBoard || isArchived(game) || game.phase === 'finished';
       lock.classList.toggle('hidden', visible);
 
-      const entries = Object.entries(game.players || {}).map(([key, val]) => ({ key, ...val }))
-        .sort((a,b)=>(b.pts-a.pts)||(a.time-b.time)||(b.pct-a.pct));
+      const entries = Object.entries(game.players || {}).map(([key, val]) => {
+        const recs = normalizeRecords(val);
+        const stats = recs.length ? recalcStats(recs) : { pct: val.pct || 0, pts: val.pts || 0, time: val.time || 0 };
+        return { key, ...val, _recs: recs, pct: stats.pct, pts: stats.pts, time: stats.time };
+      }).sort((a,b)=>(b.pts-a.pts)||(a.time-b.time)||(b.pct-a.pct));
 
       body.innerHTML = entries.length
         ? entries.map((p,i)=>`<tr class="clickable-row ${p.key===selectedPlayerKey?'selected-row':''}" onclick="selectedPlayerKey='${p.key}';renderBoard()"><td>${i+1}</td><td>${esc(p.nick)}</td><td class="num">${p.pct}%</td><td class="num">${p.pts} б.</td><td class="num">${p.time} с</td></tr>`).join('')
@@ -1189,12 +1276,13 @@
         return;
       }
 
-      if (!selectedPlayerKey || !game.players[selectedPlayerKey]) selectedPlayerKey = entries[0].key;
+      if (!selectedPlayerKey || !entries.some(e => e.key === selectedPlayerKey)) selectedPlayerKey = entries[0].key;
       sel.innerHTML = entries.map(e => `<option value="${e.key}" ${e.key===selectedPlayerKey?'selected':''}>${esc(e.nick)}</option>`).join('');
-      const chosen = game.players[selectedPlayerKey];
-      lbl.textContent = `Учасник: ${chosen.nick} · ${chosen.pct}% · ${chosen.pts} б.`;
+      const chosen = entries.find(e => e.key === selectedPlayerKey);
+      const totalQ = (game.questions || []).length;
+      const recs = chosen._recs || [];
+      lbl.textContent = `Учасник: ${chosen.nick} · ${chosen.pct}% · ${chosen.pts} б. · Записів: ${recs.length}/${totalQ}`;
 
-      const recs = chosen.records || [];
       const items = reviewFilter === 'errors' ? recs.filter(r => r.isError) : recs;
       rev.innerHTML = items.length ? items.map(r => `
         <div class="review-card ${r.type==='nps'?'':(r.isError?'bad':'ok')}">
